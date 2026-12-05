@@ -2247,7 +2247,7 @@ function weekTotal(g) { const pd = g.playDays || {}; return lastDays(7).reduce((
 function weekBars(g) {
   const pd = g.playDays || {}, days = lastDays(7), v = days.map(d => pd[dayKey(d)] || 0), max = Math.max(...v);
   if (!max) return '';
-  return `<div class="week" title="Play time over the last 7 days">${days.map((d, i) => `<div><i style="height:${Math.max(4, v[i] / max * 100)}%" class="${v[i] ? '' : 'none'}" title="${esc(fmtPlay(v[i]))}"></i><span>${d.toLocaleDateString([], { weekday: 'narrow' })}</span></div>`).join('')}</div>`;
+  return `<div class="week" title="Play time over the last 7 days">${days.map((d, i) => `<div><i style="height:${(Math.max(.08, v[i] / max) * 3.4).toFixed(2)}vh" class="${v[i] ? '' : 'none'}" title="${esc(fmtPlay(v[i]))}"></i><span>${d.toLocaleDateString([], { weekday: 'narrow' })}</span></div>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------- battery

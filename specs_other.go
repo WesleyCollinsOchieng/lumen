@@ -36,6 +36,13 @@ func detectSpecs() PCSpecs {
 		}
 		s.RAMGB = (kb + 512*1024) / (1024 * 1024)
 	}
+	if c := os.Getenv("LUMEN_FAKE_CPU"); c != "" { // "name|threads|ramGB"
+		f := strings.Split(c, "|")
+		s.CPU = f[0]
+		if len(f) == 3 {
+			s.Threads, s.RAMGB = atoiSafe(f[1]), atoiSafe(f[2])
+		}
+	}
 	if g := os.Getenv("LUMEN_FAKE_GPU"); g != "" {
 		name, vram, _ := strings.Cut(g, "|")
 		v := 8.0
@@ -53,4 +60,14 @@ func detectSpecs() PCSpecs {
 		s.ScreenW, s.ScreenH, s.RefreshHz = 3840, 2160, 120
 	}
 	return s
+}
+
+func atoiSafe(v string) int {
+	n := 0
+	for _, c := range v {
+		if c >= '0' && c <= '9' {
+			n = n*10 + int(c-'0')
+		}
+	}
+	return n
 }
