@@ -31,7 +31,11 @@ controller.
 - **Start-up sound** - a built-in chime or your own audio file
 - **Light on resources** - one small `.exe`, no bundled browser engine, and it gets out of the way while you play
 
-![Lumen](docs/screenshot.png)
+![Lumen home screen](docs/screenshot.jpg)
+
+| Game page | Game Library | Control Center |
+| --- | --- | --- |
+| ![Game page with performance score and recommended settings](docs/game-page.jpg) | ![Game Library with genre filters](docs/library.jpg) | ![Control Center](docs/control-center.jpg) |
 
 Lumen is an independent open-source project and is not affiliated with any console maker.
 
