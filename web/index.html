@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lumen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="256x256" href="favicon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="stylesheet" href="app.css">
+<style id="customCss"></style>
+</head>
+<body data-btn="console">
+  <div id="bg">
+    <div class="aurora"></div>
+    <div class="bg-layer" id="bgA"></div>
+    <div class="bg-layer" id="bgB"></div>
+  </div>
+  <div id="dim"></div>
+  <div id="vignette"></div>
+
+  <div id="app">
+    <header>
+      <nav>
+        <button class="tab f on" data-screen="games">Games</button>
+        <button class="tab f" data-screen="media">Media</button>
+      </nav>
+      <div class="sys">
+        <div class="dlwrap"><button class="chip dlchip f" id="dlChip" hidden></button><div id="dlPop" class="drop"></div></div>
+        <div class="npwrap"><button class="chip f" id="musicChip" hidden></button><div id="upNext" class="drop"></div></div>
+        <div class="rec" id="recDot" hidden><i></i><span>0:00</span></div>
+        <button class="icon f" id="btnChat" title="WhatsApp" hidden></button>
+        <button class="icon f" id="btnShot" title="Screenshot (Ctrl+F11)"></button>
+        <button class="icon f" id="btnRec" title="Record (Ctrl+F12)"></button>
+        <button class="icon f" id="btnSettings" title="Settings"></button>
+        <button class="icon f" id="btnPower" title="Power"></button>
+        <button class="icon f" id="btnSearch" title="Search (/)"></button>
+        <button class="clockbtn f" id="btnCC" title="Control Center"><span id="batt" hidden></span><span id="clock"></span></button>
+      </div>
+    </header>
+
+    <section class="screen" id="screen-games">
+      <div id="row"><div id="track"></div></div>
+      <div id="tileName"></div>
+      <div id="hero">
+        <img id="heroLogo" alt="" hidden>
+        <h1 id="heroTitle"></h1>
+        <p id="heroMeta"></p>
+        <p id="heroDesc" hidden></p>
+        <div class="actions" id="actGame">
+          <button class="btn primary f" id="btnPlay">Play Game</button>
+          <button class="btn round f" id="btnOptions" title="Options"></button>
+        </div>
+        <div class="actions" id="actLib" hidden>
+          <button class="btn primary f" id="btnLibrary">Open library</button>
+        </div>
+        <div class="actions" id="actAdd" hidden>
+          <button class="btn primary f" id="btnScan">Scan a folder</button>
+          <button class="btn f" id="btnAddOne">Add one game</button>
+        </div>
+      </div>
+      <div id="heroPills"></div>
+      <div id="cards"></div>
+      <button id="more" tabindex="-1" hidden></button>
+      <div id="hub" class="scroll"></div>
+      <div id="hints"></div>
+    </section>
+
+    <section class="screen" id="screen-media" hidden>
+      <div class="media-head">
+        <div class="seg" id="mediaTabs">
+          <button class="f" data-tab="videos">Videos</button>
+          <button class="f" data-tab="music">Music</button>
+          <button class="f" data-tab="captures">Captures</button>
+        </div>
+        <div class="media-tools" id="mediaTools"></div>
+      </div>
+      <div class="scroll" id="mediaBody"></div>
+      <div id="musicBar" hidden></div>
+    </section>
+  </div>
+
+  <div id="overlays"></div>
+  <div id="npPop" hidden></div>
+  <div id="notes"></div>
+  <div id="fpsPreview" hidden><i></i><b>144</b><span>FPS</span></div>
+  <div id="toasts"></div>
+  <div id="intro">
+    <div class="beam"></div><div class="beam b2"></div>
+    <canvas id="glitter"></canvas>
+    <div class="mark"><span class="halo"></span><span class="halo h2"></span><span class="face"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 14v30h22" /><path class="spark" d="M44 14l1.8 5.2L51 21l-5.2 1.8L44 28l-1.8-5.2L37 21l5.2-1.8z"/></svg></span></div>
+    <b>Lumen</b>
+    <div class="hints"></div>
+  </div>
+
+  <audio id="ambience" preload="none"></audio>
+  <audio id="music" preload="none"></audio>
+  <audio id="preview" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

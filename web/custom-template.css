@@ -1,0 +1,35 @@
+/* Lumen custom button style - template
+ *
+ * Settings -> Appearance -> Button style -> Custom, then pick this file.
+ * The quickest way to restyle every button is to change the tokens below.
+ * You can also add any normal CSS rules underneath (examples at the bottom).
+ */
+body[data-btn="custom"] {
+  /* resting state */
+  --btn-bg: rgba(255, 190, 60, .16);          /* any CSS background, gradients included */
+  --btn-fg: #ffd98a;                          /* text and icon colour */
+  --btn-border: 1px solid rgba(255, 190, 60, .5);
+  --btn-radius: 1vh;                          /* 99vh = pill, 0 = square */
+  --btn-blur: none;                           /* e.g. blur(16px) for a frosted look */
+  --btn-shadow: none;
+
+  /* focused / hovered state */
+  --btn-focus-bg: #ffbe3c;
+  --btn-focus-fg: #1a1200;
+  --btn-focus-border: 1px solid #ffbe3c;
+  --btn-focus-shadow: 0 0 4vh rgba(255, 190, 60, .55);
+  --btn-focus-scale: 1.06;                    /* how much a focused button grows */
+
+  /* panels (menus, settings, cards) */
+  --panel: rgba(24, 18, 6, .82);
+  --line: rgba(255, 190, 60, .2);
+}
+
+/* Optional extra rules. Useful selectors:
+ *   .btn            every button         .btn.primary   the big Play button
+ *   .btn.round      the round "..."      .tile          a game cover in the row
+ *   .tile:focus     the focused cover    .item          a row in a menu
+ *   .tab            Games / Media tabs   .card          info cards under the title
+ */
+body[data-btn="custom"] .btn { text-transform: uppercase; letter-spacing: .2vh; }
+body[data-btn="custom"] .tile:focus { box-shadow: 0 0 0 .32vh #ffbe3c, 0 0 4vh rgba(255, 190, 60, .6); animation: none; }

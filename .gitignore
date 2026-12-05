@@ -1,0 +1,5 @@
+Lumen.exe
+*.exe
+/dist/
+*.log
+.DS_Store
