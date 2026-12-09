@@ -181,9 +181,15 @@ func (a *App) routes(mux *http.ServeMux) {
 		if err := json.Unmarshal(body["settings"], &s); err != nil {
 			return nil, err
 		}
+		prevAuto := a.cfg.Settings.StartWithWindows
 		a.cfg.Settings = s
 		a.normalize()
 		a.saveLocked()
+		if s.StartWithWindows != prevAuto {
+			if err := setAutostart(s.StartWithWindows); err != nil {
+				logf("start with Windows: %v", err)
+			}
+		}
 		return map[string]bool{"ok": true}, nil
 	})
 
@@ -336,6 +342,25 @@ func (a *App) routes(mux *http.ServeMux) {
 		}
 		a.broadcast(map[string]any{"type": "settings"})
 		return a.state(), nil
+	})
+	mux.HandleFunc("/api/update", func(w http.ResponseWriter, r *http.Request) {
+		info, err := a.checkForUpdate()
+		if err != nil {
+			writeJSON(w, map[string]any{"error": "Could not reach GitHub to check for updates", "current": version})
+			return
+		}
+		writeJSON(w, map[string]any{"current": version, "latest": info})
+	})
+	mux.HandleFunc("/api/stores", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]any{"games": a.installedStoreGames()})
+	})
+	post("/api/stores/import", func(body map[string]json.RawMessage) (any, error) {
+		var keys []string
+		json.Unmarshal(body["keys"], &keys)
+		n := a.importStoreGames(keys)
+		st := a.state()
+		st["added"] = n
+		return st, nil
 	})
 	mux.HandleFunc("/api/battery", func(w http.ResponseWriter, r *http.Request) {
 		pct, charging, ok := pcBattery()

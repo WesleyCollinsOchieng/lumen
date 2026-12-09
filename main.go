@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-const version = "1.4.0"
+const version = "2.0.0"
 
 //go:embed web
 var webFS embed.FS
@@ -63,6 +63,7 @@ func main() {
 	port := flag.Int("port", 0, "port to listen on (0 = pick a free one)")
 	noBrowser := flag.Bool("no-browser", false, "do not open a window; print the URL instead")
 	windowed := flag.Bool("windowed", false, "open in a window instead of fullscreen")
+	flag.Bool("startup", false, "started by Windows when you sign in")
 	flag.Parse()
 
 	platformInit()
@@ -129,6 +130,10 @@ func main() {
 	go http.Serve(ln, a.guard(mux))
 
 	startHotkeys(a.onHotkey)
+	safeGo("watchUpdates", a.watchUpdates)
+	if a.cfg.Settings.StartWithWindows {
+		setAutostart(true) // keep the entry pointing at this copy of Lumen
+	}
 	ovHandler = a.overlayEvent
 	startGamepad(func() int {
 		a.mu.Lock()

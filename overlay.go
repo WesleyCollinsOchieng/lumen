@@ -40,7 +40,7 @@ func (a *App) launch(id string) error {
 		a.mu.Unlock()
 		return errors.New("a game is already running")
 	}
-	path, args := g.Path, g.Args
+	path, args, uri := g.Path, g.Args, g.LaunchURI
 	a.mu.Unlock()
 
 	if _, err := os.Stat(path); err != nil {
@@ -48,12 +48,19 @@ func (a *App) launch(id string) error {
 	}
 	var cmd *exec.Cmd
 	var err error
-	if strings.EqualFold(filepath.Ext(path), ".exe") {
+	if uri != "" {
+		// Epic games start through the Epic launcher so they are signed in;
+		// the launcher hands over at once and Lumen follows the game window.
+		cmd = shellStart(uri, "")
+		if err = cmd.Start(); err != nil {
+			return errors.New("could not start the game through its launcher: " + err.Error())
+		}
+	} else if strings.EqualFold(filepath.Ext(path), ".exe") {
 		cmd = exec.Command(path, splitArgs(args)...)
 		cmd.Dir = filepath.Dir(path)
 		err = cmd.Start()
 	}
-	if cmd == nil || err != nil {
+	if uri == "" && (cmd == nil || err != nil) {
 		// Shortcuts, scripts and games that need administrator rights go
 		// through the Windows shell.
 		cmd = shellStart(path, args)

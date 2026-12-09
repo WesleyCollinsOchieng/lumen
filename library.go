@@ -25,14 +25,17 @@ type Game struct {
 	Genres      string `json:"genres"`
 	Released    string `json:"released"`
 	SteamID     int    `json:"steamId,omitempty"`
-	SearchName  string `json:"searchName"` // name to search for online, when the title does not find it
+	Store       string `json:"store,omitempty"`     // steam | epic | gog when imported from a store
+	StoreID     string `json:"storeId,omitempty"`   // the store's own id for the game
+	LaunchURI   string `json:"launchUri,omitempty"` // start through the store's launcher (Epic)
+	SearchName  string `json:"searchName"`          // name to search for online, when the title does not find it
 	InfoFetched int64  `json:"infoFetched"`
 	ReqMin      string `json:"reqMin,omitempty"` // Steam minimum requirements (text)
 	ReqRec      string `json:"reqRec,omitempty"` // Steam recommended requirements (text)
 	ReqFetched  int    `json:"reqFetched,omitempty"`
 
 	Favorite    bool           `json:"favorite,omitempty"`
-	PlayDays    map[string]int `json:"playDays,omitempty"` // seconds played per day ("2006-01-02"), last 60 days
+	PlayDays    map[string]int `json:"playDays,omitempty"` // seconds played per day ("2006-01-02"), last 400 days
 	Sessions    []PerfSession  `json:"sessions,omitempty"` // measured play sessions, newest last // when details were last looked up online; 0 = never
 	Added       int64          `json:"added"`
 	LastPlayed  int64          `json:"lastPlayed"`
@@ -40,33 +43,36 @@ type Game struct {
 }
 
 type Settings struct {
-	ButtonStyle    string   `json:"buttonStyle"` // console | glass | custom
-	CustomCSS      string   `json:"customCss"`
-	Vignette       int      `json:"vignette"` // 0-100
-	ReduceMotion   bool     `json:"reduceMotion"`
-	Background     string   `json:"background"`
-	Ambience       string   `json:"ambience"`     // the background track playing now
-	AmbienceList   []string `json:"ambienceList"` // background playlist, played in order and looped
-	AmbienceVolume int      `json:"ambienceVolume"`
-	UISounds       bool     `json:"uiSounds"`
-	StartupSound   bool     `json:"startupSound"`
-	OnlineInfo     bool     `json:"onlineInfo"`
-	FPSCounter     bool     `json:"fpsCounter"`
-	RowOrder       string   `json:"rowOrder"`    // home row: "recent", "favorites" (favourites first) or "name"
-	PerfScore      bool     `json:"perfScore"`   // measure each session and score it
-	FPSPosition    string   `json:"fpsPosition"` // left | center | right
-	PresentMon     string   `json:"presentMon"`
-	ShowWhatsApp   bool     `json:"showWhatsApp"`
-	IdleDim        int      `json:"idleDim"` // seconds of inactivity before the background dims; 0 = off
-	Clock24        bool     `json:"clock24"`
-	GameMode       string   `json:"gameMode"` // suspend | close
-	CaptureDir     string   `json:"captureDir"`
-	FPS            int      `json:"fps"`
-	Quality        string   `json:"quality"` // high | balanced | small
-	FFmpeg         string   `json:"ffmpeg"`
-	AudioDevice    string   `json:"audioDevice"`
-	VideoDirs      []string `json:"videoDirs"`
-	MusicDirs      []string `json:"musicDirs"`
+	ButtonStyle      string   `json:"buttonStyle"` // console | glass | custom
+	CustomCSS        string   `json:"customCss"`
+	Vignette         int      `json:"vignette"` // 0-100
+	ReduceMotion     bool     `json:"reduceMotion"`
+	Background       string   `json:"background"`
+	Ambience         string   `json:"ambience"`     // the background track playing now
+	AmbienceList     []string `json:"ambienceList"` // background playlist, played in order and looped
+	AmbienceVolume   int      `json:"ambienceVolume"`
+	UISounds         bool     `json:"uiSounds"`
+	StartupSound     bool     `json:"startupSound"`
+	OnlineInfo       bool     `json:"onlineInfo"`
+	FPSCounter       bool     `json:"fpsCounter"`
+	RowOrder         string   `json:"rowOrder"`    // home row: "recent", "favorites" (favourites first) or "name"
+	PerfScore        bool     `json:"perfScore"`   // measure each session and score it
+	FPSPosition      string   `json:"fpsPosition"` // left | center | right
+	PresentMon       string   `json:"presentMon"`
+	ShowWhatsApp     bool     `json:"showWhatsApp"`
+	IdleDim          int      `json:"idleDim"` // seconds of inactivity before the background dims; 0 = off
+	Clock24          bool     `json:"clock24"`
+	GameMode         string   `json:"gameMode"` // suspend | close
+	CaptureDir       string   `json:"captureDir"`
+	FPS              int      `json:"fps"`
+	Quality          string   `json:"quality"` // high | balanced | small
+	FFmpeg           string   `json:"ffmpeg"`
+	AudioDevice      string   `json:"audioDevice"`
+	VideoDirs        []string `json:"videoDirs"`
+	MusicDirs        []string `json:"musicDirs"`
+	StartWithWindows bool     `json:"startWithWindows"`
+	CheckUpdates     bool     `json:"checkUpdates"`
+	AdaptiveColor    bool     `json:"adaptiveColor"`
 }
 
 type Config struct {
@@ -86,7 +92,7 @@ type PerfSession struct {
 func defaultSettings() Settings {
 	return Settings{
 		ButtonStyle: "console", Vignette: 70, AmbienceVolume: 35, UISounds: true, StartupSound: true, OnlineInfo: true, IdleDim: 60, FPSCounter: true, PerfScore: true, FPSPosition: "right", ShowWhatsApp: true,
-		Clock24: true, GameMode: "suspend", FPS: 60, Quality: "high",
+		Clock24: true, GameMode: "suspend", FPS: 60, Quality: "high", CheckUpdates: true, AdaptiveColor: true,
 		VideoDirs: []string{}, MusicDirs: []string{},
 	}
 }
@@ -439,7 +445,7 @@ func addPlayTime(g *Game, secs int64) {
 		g.PlayDays[t.Format("2006-01-02")] += int(next.Sub(t).Seconds() + 0.5)
 		t = next
 	}
-	cut := end.AddDate(0, 0, -60).Format("2006-01-02")
+	cut := end.AddDate(0, 0, -400).Format("2006-01-02")
 	for d := range g.PlayDays {
 		if d < cut {
 			delete(g.PlayDays, d)

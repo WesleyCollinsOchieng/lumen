@@ -8,6 +8,9 @@ const fileURL = p => (p ? '/api/file?path=' + encodeURIComponent(p).replace(/[!'
 const baseName = p => String(p).split(/[\\/]/).pop();
 
 const I = {
+  stats: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg>',
+  store: '<svg viewBox="0 0 24 24"><path d="M4 9h16l-1.2 10.2a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg>',
+  update: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>',
   gamepad: '<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l.9 4.6a2.4 2.4 0 0 1-4.1 2.1L15.5 16h-7l-2.2 2.3a2.4 2.4 0 0 1-4.1-2.1l.9-4.6A4.5 4.5 0 0 1 7.5 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="16" cy="11" r=".6" fill="currentColor"/><circle cx="17.5" cy="13" r=".6" fill="currentColor"/></svg>',
   laptop: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg>',
@@ -220,6 +223,7 @@ function setAccent(img) {
     // keep it vivid and light enough to glow
     const mx = Math.max(r, g, b, 1), k = Math.min(3, 235 / mx);
     [r, g, b] = [r * k, g * k, b * k].map(v => Math.round(v * .8 + 255 * .2 * (v / 255)));
+    if (!cfg.settings.adaptiveColor) [r, g, b] = [196, 208, 228];
     const st = document.documentElement.style;
     st.setProperty('--ar', r); st.setProperty('--ag', g); st.setProperty('--ab', b);
   } catch { /* picture not readable: keep the current colour */ }
@@ -347,7 +351,7 @@ function openLibrary() {
   const nFav = cfg.games.filter(g => g.favorite).length;
   const chips = [['all', 'All'], ['fav', 'Favourites'], ...genres.map(x => ['g:' + x, x])];
   const o = openOverlay(`<div class="library panel"><div class="lhead"><h2>Game Library</h2><span class="count"></span>
-      <input type="text" class="f" placeholder="Search" spellcheck="false" value="${esc(libState.q)}"><button class="btn small f lpick" title="Pick a game for me">${I.dice}<span>Pick for me</span></button><button class="btn small f lsort">${I.sort}<span></span></button></div>
+      <input type="text" class="f" placeholder="Search" spellcheck="false" value="${esc(libState.q)}"><button class="btn small f lstats" title="Your stats">${I.stats}<span>Stats</span></button><button class="btn small f ladd" title="Add games">${I.plus}<span>Add games</span></button><button class="btn small f lpick" title="Pick a game for me">${I.dice}<span>Pick for me</span></button><button class="btn small f lsort">${I.sort}<span></span></button></div>
     <div class="lchips">${chips.map(([k, l]) => `<button class="f chip ${k === 'fav' ? 'favchip' : ''}" data-filter="${esc(k)}">${k === 'fav' ? I.heart : ''}${esc(l)}${k === 'fav' ? ` <em>${nFav}</em>` : k.startsWith('g:') ? ` <em>${count[k.slice(2)]}</em>` : ''}</button>`).join('')}</div>
     <div class="lgrid scroll"></div></div>`, { cls: 'center' });
   const grid = $('.lgrid', o.el);
@@ -368,6 +372,12 @@ function openLibrary() {
     return g.lastPlayed ? fmtWhen(g.lastPlayed) : 'Not played yet';
   };
   $('input', o.el).addEventListener('input', e => { libState.q = e.target.value; render(); });
+  $('.lstats', o.el).onclick = () => { o.close(); openStats(); };
+  $('.ladd', o.el).onclick = () => menu('Add games', 'Bring more games into your library', [
+    { icon: I.store, label: 'Find games from Steam, Epic and GOG', action: () => { o.close(); openStoreImport(); } },
+    { icon: I.folder, label: 'Scan a folder', action: () => { o.close(); scanFolder(); } },
+    { icon: I.plus, label: 'Add one game', action: () => { o.close(); addOne(); } },
+  ]);
   $('.lpick', o.el).onclick = () => {
     const cards = $$('.lcard', grid);
     if (!cards.length) return toast('No games to pick from');
@@ -1597,9 +1607,15 @@ function openSettings() {
         set('Dim background when idle', 'Darkens the background art after this long without any input. Any button brings it back.', seg('idleDim', [[0, 'Off'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [600, '10 min']])) +
         set('Reduce animations', 'Turns off motion and transitions.', tog('reduceMotion')) +
         set('24-hour clock', '', tog('clock24')) +
+        set('Adaptive colour', 'Tints the whole screen with colour from the selected game\'s artwork, the way a console home screen does.', tog('adaptiveColor')) +
         '<h3>Library</h3>' +
+        set('Games from your stores', 'Finds games installed with Steam, the Epic Games Launcher and GOG Galaxy, with their official artwork and details.', `<button class="btn small f" data-k="stores" data-stores="1">${I.store} Find games</button>`) +
+        set('Add games yourself', 'Scan a folder of games, or add a single .exe or shortcut.', `<button class="btn small f" data-k="scan" data-scan="1">Scan a folder</button><button class="btn small f" data-k="addone" data-addone="1">Add one game</button>`) +
         set('Upgrade artwork', 'Replaces backgrounds Lumen downloaded with the sharpest version available, up to 4K. Pictures you chose yourself are kept.', `<button class="btn small f" data-k="upgrade" data-upgrade="1">Upgrade now</button>`) +
         set('Fetch details online', 'Looks up descriptions and missing covers once, then keeps them saved: games on Steam and Wikipedia, music and films on the iTunes catalogue and Wikipedia. Only names are sent.', tog('onlineInfo')) +
+        '<h3>System</h3>' +
+        set('Start with Windows', 'Opens Lumen when you sign in to Windows, so the PC starts up like a console.', tog('startWithWindows')) +
+        set('Check for updates', 'Looks for a newer Lumen on GitHub once a day and lets you know. Nothing is installed without you.', tog('checkUpdates')) +
         '<h3>Apps</h3>' +
         set('WhatsApp button', info.whatsappApp ? 'Opens the WhatsApp app from the top bar and the game overlay.' : 'Opens WhatsApp Web in its own window from the top bar and the game overlay. Link it once with your phone; it stays signed in.', tog('showWhatsApp')),
       sound: '<h3>Background music</h3>' + pl +
@@ -1627,6 +1643,8 @@ function openSettings() {
       folders: '<h3>Video folders</h3>' + dirs('videoDirs', 'Add a video folder') +
         '<h3>Music folders</h3>' + dirs('musicDirs', 'Add a music folder'),
       about: '<h3>About</h3>' + set(`<img class="abicon" src="favicon.png" alt="">Lumen ${esc(info.version)}`, 'Designed and developed by Wesley Collins', '') +
+        set('Updates', updState ? esc(updState) : 'See whether a newer version of Lumen has been published.', `<button class="btn small f" data-k="upcheck" data-upcheck="1">${I.update} Check now</button>${updInfo && updInfo.newer ? `<button class="btn small f" data-k="upopen" data-upopen="1">Download ${esc(updInfo.version)}</button>` : ''}`) +
+        set('Source code', 'Lumen is open source under the MIT licence.', `<button class="btn small f" data-k="gh" data-gh="1">Open on GitHub</button>`) +
         set('Controls', 'Arrow keys or a controller to move, Enter to select, Esc to go back, O for options, Tab to switch between Games and Media.', '') +
         set('Logs', 'If something misbehaves, lumen.log and lumen-crash.log in Lumen\'s data folder record what happened.', ''),
     };
@@ -1652,6 +1670,20 @@ function openSettings() {
     if (!b) return;
     const d = b.dataset, x = s();
     if (d.freemusic) return openFreeMusic();
+    if (d.stores) return openStoreImport();
+    if (d.scan) return scanFolder();
+    if (d.addone) return addOne();
+    if (d.gh) return api('/api/open', { url: 'https://github.com/WesleyCollinsOchieng/lumen' }).catch(e => toast(e.message, true));
+    if (d.upopen && updInfo) return api('/api/open', { url: updInfo.url }).catch(e => toast(e.message, true));
+    if (d.upcheck) {
+      updState = 'Checking…'; render(true);
+      try {
+        const r = await api('/api/update');
+        if (r.error) updState = r.error;
+        else { updInfo = r.latest; updState = !r.latest.version ? `Lumen ${r.current} · no newer release published` : r.latest.newer ? `Lumen ${r.latest.version} is available · you have ${r.current}` : `Up to date · Lumen ${r.current}`; }
+      } catch (err) { updState = err.message; }
+      return render(true);
+    }
     if (d.ambplay !== undefined) { x.ambience = x.ambienceList[+d.ambplay]; ambPaused = false; return changed(d.k); }
     if (d.ambrm !== undefined) { const p = x.ambienceList.splice(+d.ambrm, 1)[0]; if (p === x.ambience) x.ambience = x.ambienceList[0] || ''; return changed('ambadd'); }
     if (d.pltoggle) { plOpen = !plOpen; return render(d.k); }
@@ -1682,7 +1714,7 @@ function openSettings() {
   render();
   focusEl($('.stab.on', tabs));
 }
-let settingsTab = 'general', plOpen = false;
+let settingsTab = 'general', plOpen = false, updState = '', updInfo = null;
 
 // --------------------------------------------------------------- idle dim
 let idleTimer;
@@ -1783,6 +1815,7 @@ function wire() {
   $('#btnPlay').onclick = () => { const g = currentGame(); if (g) launch(g); };
   $('#btnOptions').onclick = () => { const g = currentGame(); if (g) gameMenu(g); };
   $('#btnScan').onclick = scanFolder;
+  $('#btnStores').onclick = () => openStoreImport();
   $('#btnAddOne').onclick = addOne;
   $('#btnLibrary').onclick = openLibrary;
   $('#cards').addEventListener('click', e => { const c = e.target.closest('.wcard'); if (c) openHub({ perf: 'perf', adv: 'adv', caps: 'caps' }[c.dataset.w]); });
@@ -1865,6 +1898,8 @@ function wire() {
     else if (ev.type === 'perf') { toast(`Session score ${ev.score} · ${ev.grade}  —  ${Math.round(ev.avg)} FPS average, ${Math.round(ev.low1)} FPS 1% low`, false, 7000); refresh(); }
     else if (ev.type === 'settings') { refresh().then(applySettings); }
     else if (ev.type === 'dl') onDownload(ev.job);
+    else if (ev.type === 'games') { refresh().then(() => { bgCur = ''; renderRow(); }); }
+    else if (ev.type === 'update') onUpdateAvailable(ev);
     else if (ev.type === 'art-done') { refresh().then(() => { bgCur = ''; updateBg(); }); toast(!ev.total ? 'All backgrounds are already your own pictures' : ev.updated ? `Sharper backgrounds for ${ev.updated} of ${ev.total} games` : 'No sharper backgrounds were found online'); }
     else if (ev.type === 'close-ui') { stopAudio(); window.close(); }
     else if (ev.type === 'pad') { nativePad = true; if (ev.fg || document.hasFocus()) firePad(ev.key, 'native'); }
@@ -2321,7 +2356,7 @@ function renderCC(first) {
   $('.cc-cards', o.el).innerHTML = npCard + accCard + dlCard;
   const acts = [
     ['search', I.search, 'Search'], ['shot', I.cam, 'Screenshot'], ['rec', I.rec, info.recording ? 'Stop recording' : 'Record'],
-    ['media', I.film, 'Media'], ['lib', I.grid || I.gallery, 'Game Library'], ['set', I.set, 'Settings'], ['power', I.power, 'Power'],
+    ['media', I.film, 'Media'], ['lib', I.grid || I.gallery, 'Game Library'], ['stats', I.stats, 'Stats'], ['set', I.set, 'Settings'], ['power', I.power, 'Power'],
   ];
   $('.cc-acts', o.el).innerHTML = acts.map(([k, ic, l]) => `<button class="cc-act f ${k === 'rec' && info.recording ? 'live' : ''}" data-cc="${k}"><span>${ic}</span><small>${esc(l)}</small></button>`).join('');
   o.el.onclick = e => {
@@ -2344,6 +2379,7 @@ function ccAction(k) {
   else if (k === 'rec') $('#btnRec').click();
   else if (k === 'media') switchScreen('media');
   else if (k === 'lib') { switchScreen('games'); openLibrary(); }
+  else if (k === 'stats') openStats();
   else if (k === 'set') openSettings();
   else if (k === 'power') $('#btnPower').click();
 }
@@ -2361,6 +2397,8 @@ async function openSearch() {
     ['Free music', 'free music download songs browse', I.dl, () => openFreeMusic()],
     ['Captures', 'captures screenshots recordings clips', I.cam, () => { mediaTab = 'captures'; switchScreen('media'); }],
     ['Control Center', 'control center battery controller quick', I.gamepad, () => toggleCC()],
+    ['Your stats', 'stats statistics play time hours most played year', I.stats, () => openStats()],
+    ['Find store games', 'steam epic gog import store install add games', I.store, () => openStoreImport()],
   ];
   const norm = x => (x || '').toLowerCase();
   const score = (name, q) => { const n = norm(name); if (n.startsWith(q)) return 3; if (n.split(/[\s\-_.]+/).some(w => w.startsWith(q))) return 2; return n.includes(q) ? 1 : 0; };
@@ -2405,4 +2443,128 @@ function showGame(g) {
   renderRow();
   const t = $('#track .tile.sel');
   if (t) focusEl(t);
+}
+
+// ---------------------------------------------------------------- 2.0: store import
+// Steam, Epic Games and GOG games already on this PC, ready to bring in.
+const STORE_NAMES = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG' };
+async function openStoreImport() {
+  if (ccOverlay) ccOverlay.close();
+  const o = openOverlay(`<div class="dialog panel stores"><h2>Games from your stores</h2>
+    <p class="sub">Looking for games installed with Steam, Epic Games and GOG…</p>
+    <div class="slist scroll"><div class="spin"></div></div>
+    <div class="row end"><button class="btn f sall" hidden>Select all</button><button class="btn primary f simport" disabled>Add to library</button></div></div>`, { cls: 'center' });
+  const list = $('.slist', o.el), sub = $('.sub', o.el), btn = $('.simport', o.el), all = $('.sall', o.el);
+  let games = [];
+  try { games = (await api('/api/stores')).games || []; } catch (e) { sub.textContent = e.message; list.innerHTML = ''; return; }
+  if (o.closed) return;
+  const fresh = games.filter(g => !g.inLibrary);
+  const chosen = new Set(fresh.map(g => g.store + ':' + g.storeId));
+  if (!games.length) {
+    sub.textContent = 'No games from Steam, Epic Games or GOG were found on this PC.';
+    list.innerHTML = `<p class="lempty">If your games live somewhere else, use <b>Scan a folder</b> in Settings to add them.</p>`;
+    focusEl($('.btn', o.el)); return;
+  }
+  sub.textContent = fresh.length ? `Found ${games.length} game${games.length > 1 ? 's' : ''}. ${fresh.length} ${fresh.length > 1 ? 'are' : 'is'} not in your library yet.` : 'Every game Lumen found is already in your library.';
+  const render = () => {
+    const by = {};
+    games.forEach(g => (by[g.store] = by[g.store] || []).push(g));
+    list.innerHTML = Object.keys(STORE_NAMES).filter(k => by[k]).map(k => `<h4>${STORE_NAMES[k]} <em>${by[k].length}</em></h4>` +
+      by[k].map(g => {
+        const key = g.store + ':' + g.storeId, on = chosen.has(key);
+        return `<button class="sgame f ${g.inLibrary ? 'have' : on ? 'on' : ''}" data-key="${esc(key)}" ${g.inLibrary ? 'aria-disabled="true"' : ''}>
+          <span class="box">${g.inLibrary ? '' : on ? I.check : ''}</span>
+          <span class="st"><b>${esc(g.name)}</b><small>${esc(g.inLibrary ? 'Already in your library' : g.dir)}</small></span>
+          <span class="badge ${g.store}">${STORE_NAMES[g.store]}</span></button>`;
+      }).join('')).join('');
+    btn.disabled = !chosen.size;
+    btn.textContent = chosen.size ? `Add ${chosen.size} game${chosen.size > 1 ? 's' : ''}` : 'Add to library';
+    all.hidden = !fresh.length;
+    all.textContent = chosen.size === fresh.length ? 'Select none' : 'Select all';
+  };
+  render();
+  focusEl($('.sgame:not(.have)', list) || btn);
+  list.addEventListener('click', e => {
+    const b = e.target.closest('.sgame');
+    if (!b || b.classList.contains('have')) return;
+    const k = b.dataset.key;
+    chosen.has(k) ? chosen.delete(k) : chosen.add(k);
+    render(); sfx('select');
+    focusEl($(`.sgame[data-key="${CSS.escape(k)}"]`, list));
+  });
+  all.onclick = () => { if (chosen.size === fresh.length) chosen.clear(); else fresh.forEach(g => chosen.add(g.store + ':' + g.storeId)); render(); };
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Adding…';
+    try {
+      const st = await api('/api/stores/import', { keys: [...chosen] });
+      applyState(st); selId = null; renderRow();
+      o.close();
+      notify('Game Library', `Added ${st.added} game${st.added === 1 ? '' : 's'}`, I.store);
+      if (st.added && cfg.settings.onlineInfo) toast('Fetching artwork and details in the background…');
+      defaultFocus();
+    } catch (e) { toast(e.message, true); render(); }
+  };
+}
+
+// ---------------------------------------------------------------- 2.0: stats
+// Your play time across the whole library, the way a console's profile shows it.
+function openStats() {
+  if (ccOverlay) ccOverlay.close();
+  const games = cfg.games.slice();
+  const total = games.reduce((a, g) => a + (g.playSeconds || 0), 0);
+  const played = games.filter(g => g.playSeconds > 0);
+  const now = new Date();
+  const monthKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const months = [];
+  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: monthKey(d), label: d.toLocaleDateString([], { month: 'short' }), secs: 0 }); }
+  const mi = Object.fromEntries(months.map((m, i) => [m.key, i]));
+  const dayTotals = {};
+  games.forEach(g => Object.entries(g.playDays || {}).forEach(([day, s]) => {
+    const i = mi[day.slice(0, 7)]; if (i !== undefined) months[i].secs += s;
+    dayTotals[day] = (dayTotals[day] || 0) + s;
+  }));
+  const thisMonth = months[11].secs;
+  const week = lastDays(7).reduce((a, d) => a + (dayTotals[dayKey(d)] || 0), 0);
+  // longest run of days with any play
+  let streak = 0, run = 0;
+  for (let k = 365; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); if (dayTotals[dayKey(d)]) { run++; streak = Math.max(streak, run); } else run = 0; }
+  const top = played.sort((a, b) => b.playSeconds - a.playSeconds).slice(0, 5);
+  const topMax = top.length ? top[0].playSeconds : 1;
+  const genres = {};
+  games.forEach(g => { if (!g.playSeconds) return; (g.genres || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 2).forEach(x => genres[x] = (genres[x] || 0) + g.playSeconds); });
+  const gtop = Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 5), gmax = gtop.length ? gtop[0][1] : 1;
+  const sessions = games.flatMap(g => g.sessions || []);
+  const avgScore = sessions.length ? Math.round(sessions.reduce((a, s) => a + s.score, 0) / sessions.length) : 0;
+  const mmax = Math.max(1, ...months.map(m => m.secs));
+  const hours = s => s >= 3600 ? (s / 3600).toFixed(s >= 36000 ? 0 : 1) + ' h' : Math.round(s / 60) + ' min';
+  const o = openOverlay(`<div class="statsp panel"><div class="sh"><h2>Your stats</h2><span>${games.length} game${games.length === 1 ? '' : 's'} in your library</span></div>
+    <div class="kpis">
+      <div class="kpi"><small>Total play time</small><b>${total ? hours(total) : '0 h'}</b><em>across ${played.length} game${played.length === 1 ? '' : 's'}</em></div>
+      <div class="kpi"><small>This month</small><b>${hours(thisMonth)}</b><em>${hours(week)} in the last 7 days</em></div>
+      <div class="kpi"><small>Longest streak</small><b>${streak} day${streak === 1 ? '' : 's'}</b><em>playing every day</em></div>
+      <div class="kpi"><small>Average performance</small><b>${avgScore || '–'}</b><em>${sessions.length ? `over ${sessions.length} measured session${sessions.length === 1 ? '' : 's'}` : 'play a game to measure'}</em></div>
+    </div>
+    <div class="sgrid">
+      <div class="hcard f scard" tabindex="0"><div class="hc-head"><span>Play time by month</span></div>
+        <div class="months">${months.map(m => `<div title="${esc(m.label)}: ${esc(m.secs ? hours(m.secs) : 'no play')}"><i style="height:${m.secs ? Math.max(4, m.secs / mmax * 100) : 2}%" class="${m.secs ? '' : 'none'}"></i><span>${esc(m.label)}</span></div>`).join('')}</div>
+        ${months.every(m => !m.secs) ? '<p class="hc-empty">Monthly play time starts filling in as you play.</p>' : ''}</div>
+      <div class="hcard f scard" tabindex="0"><div class="hc-head"><span>Most played</span></div>
+        ${top.length ? `<div class="topg">${top.map((g, i) => `<button class="tg f" data-id="${esc(g.id)}"><span class="tn">${i + 1}</span><span class="tc" style="${coverStyle(g)}">${g.cover ? '' : esc(initials(g.name))}</span><span class="tt"><b>${esc(g.name)}</b><span class="tb"><i style="width:${Math.max(3, g.playSeconds / topMax * 100)}%"></i></span></span><em>${hours(g.playSeconds)}</em></button>`).join('')}</div>` : '<p class="hc-empty">Play a game and it shows up here.</p>'}</div>
+      <div class="hcard f scard" tabindex="0"><div class="hc-head"><span>Favourite genres</span></div>
+        ${gtop.length ? `<div class="gen">${gtop.map(([n, s]) => `<div><span>${esc(n)}</span><span class="tb"><i style="width:${Math.max(4, s / gmax * 100)}%"></i></span><em>${hours(s)}</em></div>`).join('')}</div>` : '<p class="hc-empty">Genres appear once games have details and play time.</p>'}</div>
+    </div></div>`, { cls: 'center' });
+  o.el.addEventListener('click', e => {
+    const t = e.target.closest('.tg');
+    if (!t) return;
+    const g = cfg.games.find(x => x.id === t.dataset.id);
+    if (g) { o.close(); showGame(g); }
+  });
+  focusEl($('.tg', o.el) || $('.scard', o.el));
+}
+
+// ---------------------------------------------------------------- 2.0: updates
+function onUpdateAvailable(ev) {
+  updInfo = { version: ev.version, url: ev.url, newer: true };
+  updState = `Lumen ${ev.version} is available · you have ${info.version}`;
+  notify('Update available', `Lumen ${ev.version} is out · Settings › About`, I.update);
 }

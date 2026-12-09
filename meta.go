@@ -403,6 +403,11 @@ func (a *App) gameByID(id string) (Game, bool) {
 // matchGame finds a game automatically: Steam first with several spellings
 // of the name, then Wikipedia for at least a description.
 func matchGame(g Game) (*gameInfo, error) {
+	if g.SteamID != 0 && g.Store == "steam" { // imported from Steam: the id is exact
+		if in, err := steamDetails(fmt.Sprint(g.SteamID)); err == nil && in != nil && in.SteamID != 0 {
+			return in, nil
+		}
+	}
 	names := []string{g.Name}
 	if g.SearchName != "" {
 		names = []string{g.SearchName}

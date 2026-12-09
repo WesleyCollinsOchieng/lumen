@@ -8,7 +8,8 @@ A lightweight, console-style game launcher for Windows. Point it at the folder
 where your games live and browse them from the couch with a keyboard, mouse or
 controller.
 
-- **Game library from a folder** - pick a directory and Lumen finds the games inside it
+- **Games from Steam, Epic Games and GOG** - Lumen finds the games you installed with those stores, with exact artwork and details
+- **Game library from a folder** - or pick any directory and Lumen finds the games inside it
 - **Your own artwork** - set a cover, background art and a transparent PNG logo per game, plus a global background
 - **Game details fetched for you** - description, genre, developer, release date and any missing artwork are looked up online once and saved; if a game is not found, search by another name and pick the right match
 - **Game hub** - scroll down on any game (or press down past Play) for its performance score, recommended settings for your PC, details, captures and options
@@ -23,6 +24,9 @@ controller.
 - **Control Center** - press the Xbox / PS button for music controls, controller and laptop battery, downloads and quick actions
 - **Search** - one box for games, songs, videos and settings
 - **Play time this week** - a small daily chart on every game's page
+- **Your stats** - total play time, most-played games, favourite genres and play time month by month
+- **Adaptive colour** - the screen takes on a soft tint from each game's artwork
+- **Start with Windows and update notices** - open straight into Lumen when you sign in, and hear about new versions
 - **Console-style interface** - sliding game row, cross-fading backgrounds, launch animation, adjustable vignette
 - **Three button styles** - Console, Liquid Glass (translucent, frosted) or Custom (load your own CSS file)
 - **Screenshots and recording** - global hotkeys that work inside games; GPU-encoded video
@@ -39,11 +43,33 @@ controller.
 
 Lumen is an independent open-source project and is not affiliated with any console maker.
 
+## What's new in 2.0
+
+- **Import from your stores.** Settings > General > *Find games* (or *Find installed games* on an
+  empty library) lists everything installed with Steam (all your Steam library folders), the Epic
+  Games Launcher and GOG Galaxy. Tick the games you want and add them in one go. Steam games are
+  matched by their exact Steam ID, so artwork, details and recommended settings are always right.
+  Epic games start through the Epic launcher so they are signed in, and Lumen still follows the
+  game's window for the overlay, FPS counter and play time.
+- **Your stats.** A new page (Game Library > *Stats*, the Control Center or Search) with total play
+  time, this month, your longest daily streak, average performance score, play time by month, your
+  five most-played games and favourite genres.
+- **Adaptive colour.** The whole screen takes a soft tint from the selected game's artwork and
+  fades smoothly between games. Turn it off in Settings > General.
+- **Start with Windows.** Settings > General > System. Lumen opens when you sign in, so a PC hooked
+  up to a TV starts like a console.
+- **Update notices.** Lumen checks this repository's Releases once a day and tells you when a newer
+  version is out. Settings > About has *Check now* and a download button. Nothing is installed
+  without you.
+- **Add games from the library.** The Game Library has an *Add games* button for store games,
+  folders and single games.
+
 ## Getting started
 
 1. Download `Lumen.exe` from the Releases page (or build it, see below) and run it.
-2. Select the **+** tile, choose **Scan a folder** and pick the folder that holds your games
-   (for example `D:\Games`). Each sub-folder becomes a game.
+2. Choose **Find installed games** to bring in everything from Steam, Epic Games and GOG, or
+   **Scan a folder** and pick the folder that holds your games (for example `D:\Games`).
+   Each sub-folder becomes a game.
 3. Select a game and press **Enter** to play.
 
 Windows may show a SmartScreen warning the first time because the file is not
@@ -312,6 +338,8 @@ For interface work, run `go run . -no-browser` and open the printed address in a
 | `apps.go` | WhatsApp shortcut and the FPS-counter permission step |
 | `power_*.go` | Sleep, restart and shut down |
 | `battery_*.go` | Laptop and controller battery levels |
+| `stores*.go` | Finds games installed with Steam, Epic Games and GOG |
+| `updates.go`, `autostart_*.go` | Update notices and Start with Windows |
 | `tools/`, `assets/` | Icon, Windows resources and the signing script |
 | `capture.go` | Recording pipelines and hotkey actions |
 | `platform_windows.go` | Windows-only pieces: screenshot, global hotkeys, XInput controllers, shell |
